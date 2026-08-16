@@ -93,6 +93,18 @@ func TestFinishReplicate_RejectObservationAfterFinish(t *testing.T) {
 	}
 }
 
+func TestFinishReplicate_RejectSecondFinish(t *testing.T) {
+	svc := newTestService(t)
+	batch, _ := svc.CreateBatch("b", "s")
+	rep, _ := svc.CreateReplicate(batch.ID, 100)
+	if _, err := svc.FinishReplicate(rep.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.FinishReplicate(rep.ID); err == nil {
+		t.Fatal("重复结束试验组应返回错误")
+	}
+}
+
 func TestBatchSummary(t *testing.T) {
 	svc := newTestService(t)
 	batch, _ := svc.CreateBatch("小麦", "小麦")
