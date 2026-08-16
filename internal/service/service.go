@@ -92,7 +92,7 @@ func (s *Service) AddObservation(repID string, date time.Time, germinatedCount i
 			return nil, errors.New("累计萌发数不能下降")
 		}
 	}
-	if germinatedCount >= rep.SeedsPlant {
+	if germinatedCount > rep.SeedsPlant {
 		return nil, errors.New("累计萌发数不能超过投放种子数")
 	}
 	// 追加记录
