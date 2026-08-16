@@ -77,6 +77,20 @@ func TestAddObservation_RejectOverflow(t *testing.T) {
 	}
 }
 
+func TestAddObservation_AllowsFullGermination(t *testing.T) {
+	svc := newTestService(t)
+	batch, _ := svc.CreateBatch("b", "s")
+	rep, _ := svc.CreateReplicate(batch.ID, 100)
+	date := time.Date(2025, 4, 1, 0, 0, 0, 0, time.UTC)
+	updated, err := svc.AddObservation(rep.ID, date, 100)
+	if err != nil {
+		t.Fatalf("全部萌发应被接受: %v", err)
+	}
+	if got := updated.Observations[0].GerminatedCount; got != 100 {
+		t.Fatalf("萌发数 = %d, want 100", got)
+	}
+}
+
 func TestFinishReplicate_RejectObservationAfterFinish(t *testing.T) {
 	svc := newTestService(t)
 	batch, _ := svc.CreateBatch("b", "s")

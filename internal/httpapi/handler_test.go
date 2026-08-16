@@ -156,14 +156,14 @@ func TestBatchSummaryOnlyFinishedReplicates(t *testing.T) {
 	rep3, _ := svc.CreateReplicate(batch.ID, 300)
 
 	// rep1 结束，萌发80
-	svc.AddObservation(rep1.ID, time.Date(2025,5,1,0,0,0,0,time.UTC), 80)
+	svc.AddObservation(rep1.ID, time.Date(2025, 5, 1, 0, 0, 0, 0, time.UTC), 80)
 	svc.FinishReplicate(rep1.ID)
 
 	// rep2 未结束，萌发150
-	svc.AddObservation(rep2.ID, time.Date(2025,5,1,0,0,0,0,time.UTC), 150)
+	svc.AddObservation(rep2.ID, time.Date(2025, 5, 1, 0, 0, 0, 0, time.UTC), 150)
 
 	// rep3 结束，萌发270
-	svc.AddObservation(rep3.ID, time.Date(2025,5,1,0,0,0,0,time.UTC), 270)
+	svc.AddObservation(rep3.ID, time.Date(2025, 5, 1, 0, 0, 0, 0, time.UTC), 270)
 	svc.FinishReplicate(rep3.ID)
 
 	summary, err := svc.GetBatchSummary(batch.ID)
