@@ -76,12 +76,7 @@ func (s *Store) GetReplicate(id string) (*domain.Replicate, error) {
 	if !ok {
 		return nil, ErrReplicateNotFound
 	}
-	// 深拷贝，包括观察记录
 	cp := *r
-	if r.Observations != nil {
-		cp.Observations = make([]domain.Observation, len(r.Observations))
-		copy(cp.Observations, r.Observations)
-	}
 	return &cp, nil
 }
 

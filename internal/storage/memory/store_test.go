@@ -2,6 +2,7 @@ package memory
 
 import (
 	"testing"
+	"time"
 
 	"seedlab/internal/domain"
 )
@@ -19,6 +20,23 @@ func TestStoreSaveAndGetBatch(t *testing.T) {
 	}
 	if got.ID != "b1" || got.Name != "test" {
 		t.Errorf("批次读取不正确")
+	}
+}
+
+func TestGetReplicateCopiesObservations(t *testing.T) {
+	store := NewStore()
+	rep := &domain.Replicate{
+		ID: "r1", BatchID: "b1", SeedsPlant: 50,
+		Observations: []domain.Observation{{Date: time.Date(2025, 1, 1, 0, 0, 0, 0, time.UTC), GerminatedCount: 20}},
+	}
+	if err := store.SaveReplicate(rep); err != nil {
+		t.Fatal(err)
+	}
+	first, _ := store.GetReplicate("r1")
+	first.Observations[0].GerminatedCount = 49
+	second, _ := store.GetReplicate("r1")
+	if second.Observations[0].GerminatedCount != 20 {
+		t.Fatalf("查询结果修改污染了观察记录: %+v", second.Observations)
 	}
 }
 
