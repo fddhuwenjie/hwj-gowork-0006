@@ -125,3 +125,20 @@ func TestBatchSummary(t *testing.T) {
 		t.Errorf("GerminationRate = %f, want 80.0", summary.GerminationRate)
 	}
 }
+
+func TestListReplicatesByBatchDoesNotMixBatches(t *testing.T) {
+	svc := newTestService(t)
+	firstBatch, _ := svc.CreateBatch("第一批", "小麦")
+	secondBatch, _ := svc.CreateBatch("第二批", "玉米")
+	firstRep, _ := svc.CreateReplicate(firstBatch.ID, 100)
+	if _, err := svc.CreateReplicate(secondBatch.ID, 200); err != nil {
+		t.Fatal(err)
+	}
+	reps, err := svc.ListReplicatesByBatch(firstBatch.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(reps) != 1 || reps[0].ID != firstRep.ID {
+		t.Fatalf("按批次查询混入其他批次: %+v", reps)
+	}
+}

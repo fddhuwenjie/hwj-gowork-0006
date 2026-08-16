@@ -102,14 +102,12 @@ func (s *Store) ListReplicatesByBatch(batchID string) []*domain.Replicate {
 	defer s.mu.RUnlock()
 	var result []*domain.Replicate
 	for _, r := range s.replicates {
-		if r.BatchID == batchID {
-			cp := *r
-			if r.Observations != nil {
-				cp.Observations = make([]domain.Observation, len(r.Observations))
-				copy(cp.Observations, r.Observations)
-			}
-			result = append(result, &cp)
+		cp := *r
+		if r.Observations != nil {
+			cp.Observations = make([]domain.Observation, len(r.Observations))
+			copy(cp.Observations, r.Observations)
 		}
+		result = append(result, &cp)
 	}
 	return result
 }
