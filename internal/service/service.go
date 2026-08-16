@@ -112,6 +112,9 @@ func (s *Service) FinishReplicate(repID string) (*domain.Replicate, error) {
 	if err != nil {
 		return nil, err
 	}
+	if rep.Finished {
+		return nil, errors.New("试验组已结束")
+	}
 	now := s.clock.Now().UTC()
 	rep.Finished = true
 	rep.FinishedAt = &now
