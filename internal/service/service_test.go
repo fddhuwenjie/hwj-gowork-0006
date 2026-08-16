@@ -125,3 +125,25 @@ func TestBatchSummary(t *testing.T) {
 		t.Errorf("GerminationRate = %f, want 80.0", summary.GerminationRate)
 	}
 }
+
+func TestBatchSummaryCountsFinishedAndRunningReplicates(t *testing.T) {
+	svc := newTestService(t)
+	batch, _ := svc.CreateBatch("小麦", "小麦")
+	finished, _ := svc.CreateReplicate(batch.ID, 100)
+	if _, err := svc.CreateReplicate(batch.ID, 200); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.AddObservation(finished.ID, time.Date(2025, 6, 1, 0, 0, 0, 0, time.UTC), 80); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.FinishReplicate(finished.ID); err != nil {
+		t.Fatal(err)
+	}
+	summary, err := svc.GetBatchSummary(batch.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if summary.TotalReplicates != 2 || summary.FinishedReplicates != 1 {
+		t.Fatalf("总组数/已结束组数 = %d/%d, want 2/1", summary.TotalReplicates, summary.FinishedReplicates)
+	}
+}

@@ -169,7 +169,7 @@ func (s *Service) GetBatchSummary(batchID string) (domain.BatchSummary, error) {
 		BatchID:            batch.ID,
 		BatchName:          batch.Name,
 		SeedType:           batch.SeedType,
-		TotalReplicates:    len(reps),
+		TotalReplicates:    finishedCount,
 		FinishedReplicates: finishedCount,
 		TotalSeedsPlanted:  totalSeeds,
 		TotalGerminated:    totalGerminated,
