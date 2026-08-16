@@ -91,6 +91,43 @@ func TestAddObservation_AllowsFullGermination(t *testing.T) {
 	}
 }
 
+// TestAddObservation_IncrementalToFullGermination 验证递增记录直到恰好全部萌发的完整流程：
+// 每条观察的累计萌发数逐日递增，最后一条恰好等于投放种子数（100% 萌发）应被接受，
+// 超过投放数（101）仍应被拒绝。这是用户报告的边界场景的回归用例。
+func TestAddObservation_IncrementalToFullGermination(t *testing.T) {
+	svc := newTestService(t)
+	batch, _ := svc.CreateBatch("b", "s")
+	rep, _ := svc.CreateReplicate(batch.ID, 100)
+
+	d1 := time.Date(2025, 4, 1, 0, 0, 0, 0, time.UTC)
+	d2 := time.Date(2025, 4, 2, 0, 0, 0, 0, time.UTC)
+	d3 := time.Date(2025, 4, 3, 0, 0, 0, 0, time.UTC)
+	d4 := time.Date(2025, 4, 4, 0, 0, 0, 0, time.UTC)
+
+	// 递增记录：50 -> 80 -> 100（恰好全部萌发）
+	for i, step := range []struct {
+		date  time.Time
+		count int
+	}{
+		{d1, 50},
+		{d2, 80},
+		{d3, 100},
+	} {
+		updated, err := svc.AddObservation(rep.ID, step.date, step.count)
+		if err != nil {
+			t.Fatalf("第 %d 条递增记录（%d）应被接受: %v", i+1, step.count, err)
+		}
+		if got := updated.Observations[len(updated.Observations)-1].GerminatedCount; got != step.count {
+			t.Fatalf("第 %d 条记录萌发数 = %d, want %d", i+1, got, step.count)
+		}
+	}
+
+	// 满额萌发后，仍禁止超过投放数（101）
+	if _, err := svc.AddObservation(rep.ID, d4, 101); err == nil {
+		t.Fatal("满额萌发后，超过投放数的记录应被拒绝，但没有错误")
+	}
+}
+
 func TestFinishReplicate_RejectObservationAfterFinish(t *testing.T) {
 	svc := newTestService(t)
 	batch, _ := svc.CreateBatch("b", "s")
