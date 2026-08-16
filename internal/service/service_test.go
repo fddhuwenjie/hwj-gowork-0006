@@ -142,3 +142,84 @@ func TestListReplicatesByBatchDoesNotMixBatches(t *testing.T) {
 		t.Fatalf("按批次查询混入其他批次: %+v", reps)
 	}
 }
+
+// TestObservationsIsolatedAcrossBatches 复现并验证：按批次查询试验组时，
+// 返回的观察记录只应属于本批次的试验组，不能混入其他批次的观察记录。
+func TestObservationsIsolatedAcrossBatches(t *testing.T) {
+	svc := newTestService(t)
+	batchA, _ := svc.CreateBatch("批次A", "小麦")
+	batchB, _ := svc.CreateBatch("批次B", "玉米")
+	repA, _ := svc.CreateReplicate(batchA.ID, 100)
+	repB, _ := svc.CreateReplicate(batchB.ID, 200)
+
+	// 批次A观察80，批次B观察150（同一天，分属不同批次）
+	date := time.Date(2025, 6, 1, 0, 0, 0, 0, time.UTC)
+	if _, err := svc.AddObservation(repA.ID, date, 80); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.AddObservation(repB.ID, date, 150); err != nil {
+		t.Fatal(err)
+	}
+
+	repsA, err := svc.ListReplicatesByBatch(batchA.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(repsA) != 1 || repsA[0].ID != repA.ID {
+		t.Fatalf("批次A试验组混入其他批次: %+v", repsA)
+	}
+	obs := repsA[0].Observations
+	if len(obs) != 1 {
+		t.Fatalf("批次A观察记录数量 = %d, want 1 (混入其他批次观察): %+v", len(obs), obs)
+	}
+	if obs[0].GerminatedCount != 80 {
+		t.Errorf("批次A观察记录萌发数 = %d, want 80 (混入其他批次观察)", obs[0].GerminatedCount)
+	}
+}
+
+// TestBatchSummaryIsolatedAcrossBatches 复现并验证：批次汇总只应统计本批次的试验组，
+// 不能混入其他批次的种子数、萌发数和已结束试验组。
+func TestBatchSummaryIsolatedAcrossBatches(t *testing.T) {
+	svc := newTestService(t)
+	batchA, _ := svc.CreateBatch("批次A", "小麦")
+	batchB, _ := svc.CreateBatch("批次B", "玉米")
+	repA, _ := svc.CreateReplicate(batchA.ID, 100)
+	repB, _ := svc.CreateReplicate(batchB.ID, 200)
+
+	// 批次A：100粒，萌发80，已结束
+	svc.AddObservation(repA.ID, time.Date(2025, 6, 1, 0, 0, 0, 0, time.UTC), 80)
+	svc.FinishReplicate(repA.ID)
+	// 批次B：200粒，萌发150，已结束
+	svc.AddObservation(repB.ID, time.Date(2025, 6, 1, 0, 0, 0, 0, time.UTC), 150)
+	svc.FinishReplicate(repB.ID)
+
+	sumA, err := svc.GetBatchSummary(batchA.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sumA.TotalReplicates != 1 {
+		t.Errorf("批次A TotalReplicates = %d, want 1 (汇总混入其他批次)", sumA.TotalReplicates)
+	}
+	if sumA.FinishedReplicates != 1 {
+		t.Errorf("批次A FinishedReplicates = %d, want 1 (汇总混入其他批次)", sumA.FinishedReplicates)
+	}
+	if sumA.TotalSeedsPlanted != 100 {
+		t.Errorf("批次A TotalSeedsPlanted = %d, want 100 (汇总混入其他批次)", sumA.TotalSeedsPlanted)
+	}
+	if sumA.TotalGerminated != 80 {
+		t.Errorf("批次A TotalGerminated = %d, want 80 (汇总混入其他批次)", sumA.TotalGerminated)
+	}
+	if sumA.GerminationRate != 80.0 {
+		t.Errorf("批次A GerminationRate = %f, want 80.0 (汇总混入其他批次)", sumA.GerminationRate)
+	}
+
+	// 批次B也应只统计自身数据
+	sumB, err := svc.GetBatchSummary(batchB.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if sumB.TotalSeedsPlanted != 200 || sumB.TotalGerminated != 150 {
+		t.Errorf("批次B汇总混入其他批次: seeds=%d germinated=%d, want 200/150",
+			sumB.TotalSeedsPlanted, sumB.TotalGerminated)
+	}
+}

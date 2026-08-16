@@ -102,6 +102,10 @@ func (s *Store) ListReplicatesByBatch(batchID string) []*domain.Replicate {
 	defer s.mu.RUnlock()
 	var result []*domain.Replicate
 	for _, r := range s.replicates {
+		// 只返回属于指定批次的试验组，避免跨批次混入
+		if r.BatchID != batchID {
+			continue
+		}
 		cp := *r
 		if r.Observations != nil {
 			cp.Observations = make([]domain.Observation, len(r.Observations))
